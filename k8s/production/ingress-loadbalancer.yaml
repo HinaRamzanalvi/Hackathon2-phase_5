@@ -1,0 +1,31 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: todo-app-ingress
+  annotations:
+    # Use DigitalOcean LoadBalancer for Ingress controller
+    kubernetes.io/ingress.class: "nginx" # Assuming Nginx Ingress Controller
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+spec:
+  rules:
+  - host: todo-frontend.yourdomain.com # Replace with your frontend domain
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: frontend-service # Name of your frontend service
+            port:
+              number: 80
+  - host: todo-backend.yourdomain.com # Replace with your backend domain
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: backend-service # Name of your backend service
+            port:
+              number: 80

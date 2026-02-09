@@ -1,0 +1,34 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: kafka-pubsub
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+  - name: brokers
+    value: "YOUR-REDPANDA-BROKERS" # Replace with your Redpanda Cloud broker address (e.g., broker-xxxx.us-east-1.redpanda.cloud:9092)
+  - name: authType
+    value: "sasl"
+  - name: saslMechanism
+    value: "SCRAM-SHA-512"
+  - name: enableTls
+    value: "true"
+  - name: tlsSkipVerify
+    value: "false"
+  - name: consumerGroup
+    value: "dapr-consumer-group" # A common consumer group for Dapr components
+  - name: secretStore
+    value: "kubernetes-secrets" # Refers to the secret store component (defined below)
+  - name: saslUsername
+    secretKeyRef:
+      name: kafka-secrets
+      key: username
+  - name: saslPassword
+    secretKeyRef:
+      name: kafka-secrets
+      key: password
+scopes:
+  - backend
+  - recurring-task-service
+  - notification-service

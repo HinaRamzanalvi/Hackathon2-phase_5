@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "todo-chatbot-v2.fullname" . }}-recurring-task-service
+  labels:
+    {{- include "todo-chatbot-v2.labels" . | nindent 4 }}
+    app.kubernetes.io/component: recurring-task-service
+spec:
+  replicas: {{ .Values.recurringTaskService.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "todo-chatbot-v2.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: recurring-task-service
+  template:
+    metadata:
+      {{- with .Values.recurringTaskService.podAnnotations }}
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "recurring-task-service"
+        dapr.io/app-port: "3000" # FastAPI's default port
+        dapr.io/app-protocol: "http"
+        dapr.io/log-level: "debug"
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "todo-chatbot-v2.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: recurring-task-service
+    spec:
+      serviceAccountName: {{ include "todo-chatbot-v2.serviceAccountName" . }}
+      containers:
+        - name: recurring-task-service
+          image: "{{ .Values.recurringTaskService.image.repository }}:{{ .Values.recurringTaskService.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.recurringTaskService.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.global.dbSecretName }}
+                  key: DATABASE_URL
+            - name: DAPR_PUBSUB_NAME
+              value: "kafka-pubsub"
+            - name: TASK_EVENTS_TOPIC
+              value: "task-events"
+            - name: REMINDERS_TOPIC
+              value: "reminders"
+          resources:
+            {{- toYaml .Values.recurringTaskService.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5

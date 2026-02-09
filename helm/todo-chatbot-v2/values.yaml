@@ -1,0 +1,103 @@
+# Default values for todo-chatbot-v2.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+global:
+  dbSecretName: db-credentials
+  openaiSecretName: openai-api-key
+
+frontend:
+  replicaCount: 1
+  image:
+    repository: your-dockerhub-username/todo-chatbot-frontend
+    pullPolicy: IfNotPresent
+    tag: "latest"
+  service:
+    type: ClusterIP
+    port: 80
+  ingress:
+    enabled: false
+    host: "todo-frontend.yourdomain.com"
+    path: "/"
+    pathType: Prefix
+  resources:
+    limits:
+      cpu: 100m
+      memory: 128Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+backend:
+  replicaCount: 1
+  image:
+    repository: your-dockerhub-username/todo-chatbot-backend
+    pullPolicy: IfNotPresent
+    tag: "latest"
+  service:
+    type: ClusterIP
+    port: 80
+  ingress:
+    enabled: false
+    host: "todo-backend.yourdomain.com"
+    path: "/"
+    pathType: Prefix
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+recurringTaskService:
+  replicaCount: 1
+  image:
+    repository: your-dockerhub-username/recurring-task-service
+    pullPolicy: IfNotPresent
+    tag: "latest"
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    limits:
+      cpu: 100m
+      memory: 128Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+notificationService:
+  replicaCount: 1
+  image:
+    repository: your-dockerhub-username/notification-service
+    pullPolicy: IfNotPresent
+    tag: "latest"
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    limits:
+      cpu: 100m
+      memory: 128Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+ingress:
+  enabled: false
+  className: "nginx"
+  annotations: {}
+  tls: []
+
+hpa:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recurring-task-service
+  labels:
+    app: recurring-task-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: recurring-task-service
+  template:
+    metadata:
+      labels:
+        app: recurring-task-service
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "recurring-task-service"
+        dapr.io/app-port: "3000" # The port your FastAPI app runs on inside the container
+        dapr.io/app-protocol: "http"
+        dapr.io/log-level: "debug" # Optional: for Dapr sidecar logging
+    spec:
+      containers:
+      - name: recurring-task-service
+        image: your-dockerhub-username/recurring-task-service:latest # Replace with your image
+        imagePullPolicy: IfNotPresent # Use Always for development, IfNotPresent for production
+        ports:
+        - containerPort: 3000
+        env:
+          - name: DATABASE_URL
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials # Your Kubernetes secret for database connection string
+                key: DATABASE_URL
+          - name: DAPR_PUBSUB_NAME
+            value: "kafka-pubsub"
+          - name: TASK_EVENTS_TOPIC
+            value: "task-events"
+        # Readiness and Liveness probes for production readiness
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: recurring-task-service
+  labels:
+    app: recurring-task-service
+spec:
+  selector:
+    app: recurring-task-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+  type: ClusterIP

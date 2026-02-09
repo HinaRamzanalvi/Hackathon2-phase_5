@@ -1,0 +1,75 @@
+# Production specific values for todo-chatbot-v2.
+# This file will override values in values.yaml for production deployments.
+
+frontend:
+  replicaCount: 2 # Scale up frontend for production
+  image:
+    pullPolicy: Always # Always pull images in production
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+backend:
+  replicaCount: 2 # Scale up backend for production
+  image:
+    pullPolicy: Always # Always pull images in production
+  resources:
+    limits:
+      cpu: 400m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+
+recurringTaskService:
+  replicaCount: 1
+  image:
+    pullPolicy: Always
+  resources:
+    limits:
+      cpu: 150m
+      memory: 192Mi
+    requests:
+      cpu: 75m
+      memory: 96Mi
+
+notificationService:
+  replicaCount: 1
+  image:
+    pullPolicy: Always
+  resources:
+    limits:
+      cpu: 150m
+      memory: 192Mi
+    requests:
+      cpu: 75m
+      memory: 96Mi
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+  tls:
+    - secretName: todo-chatbot-tls # Assuming you have a TLS secret in your cluster
+      hosts:
+        - todo-frontend.yourdomain.com
+        - todo-backend.yourdomain.com
+
+hpa:
+  enabled: true
+  minReplicas: 2 # Minimum 2 replicas in production for high availability
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60 # Scale aggressively at 60% CPU utilization

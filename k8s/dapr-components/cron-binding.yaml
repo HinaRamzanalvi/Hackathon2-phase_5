@@ -1,0 +1,12 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: reminder-cron
+spec:
+  type: bindings.cron
+  version: v1
+  metadata:
+  - name: schedule
+    value: "*/5 * * * *" # Trigger every 5 minutes
+scopes:
+  - notification-service # Only the notification service will consume this binding
